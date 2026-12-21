@@ -23,7 +23,9 @@ jobs:
             sleep $(( prox - agora ))
             hm=$(TZ=America/Sao_Paulo date +%H%M)
             if [ "$hm" -ge 0831 ] && [ "$hm" -le 2131 ]; then
-              gh workflow run operacao.yml -R lShadowldev/acs-marketing && echo "$hm disparado" || echo "$hm falha ao disparar"
+              code=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+                https://api.github.com/repos/lShadowldev/acs-marketing/actions/workflows/operacao.yml/dispatches -d '{"ref":"main"}')
+              echo "$hm disparo HTTP $code"
             fi
           done
       - name: Religa o relógio
