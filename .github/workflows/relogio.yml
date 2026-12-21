@@ -1,0 +1,32 @@
+# Relógio da operação ACS. Fica aqui (repositório público: minutos de Actions gratuitos e ilimitados)
+# porque a agenda do GitHub pula horários. Dispara a operacao-diaria do repositório privado
+# aos :01 e :31, das 08:31 às 21:31 (BRT). O token só tem permissão de Actions no acs-marketing.
+name: relogio
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "13 */4 * * *"   # religa o relógio se a corrente se quebrar
+concurrency: {group: relogio, cancel-in-progress: false}
+permissions: {actions: write}
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - name: Disparos de meia em meia hora
+        env: {GH_TOKEN: "${{ secrets.ACS_DISPATCH_TOKEN }}"}
+        run: |
+          fim=$(( $(date +%s) + 335*60 ))
+          while :; do
+            agora=$(date +%s); prox=$(( (agora/1800 + 1)*1800 + 60 ))   # próximo :01 ou :31
+            [ $prox -ge $fim ] && break
+            sleep $(( prox - agora ))
+            hm=$(TZ=America/Sao_Paulo date +%H%M)
+            if [ "$hm" -ge 0831 ] && [ "$hm" -le 2131 ]; then
+              gh workflow run operacao.yml -R lShadowldev/acs-marketing && echo "$hm disparado" || echo "$hm falha ao disparar"
+            fi
+          done
+      - name: Religa o relógio
+        if: always()
+        env: {GH_TOKEN: "${{ github.token }}"}
+        run: gh workflow run relogio.yml -R "${{ github.repository }}"
